@@ -15,6 +15,7 @@ All notable changes are recorded here. Format: [Keep a Changelog](https://keepac
 ### Fixed
 - `rpc`: throw `RpcError` when a JSON response parses to `null` or another non-object value (#98).
 - `cli`: `meter diff --metrics cpuInsns,cpuInsns` compared the metric twice and counted its regression twice; each metric is now compared once (#95).
+- `cli`: a build program that cannot start exits with code 2, says why and is not retried. A `.cmd` or `.bat` file on Windows used to end in `spawn EINVAL` and exit code 3 (#108).
 
 ## [0.1.0] - 2026-12-23
 
