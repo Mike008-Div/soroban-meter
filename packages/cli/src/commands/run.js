@@ -6,6 +6,7 @@ import { redactUrl, resolveRpcUrl, simulateTransaction } from '@soroban-meter/rp
 import { renderReportTable } from '@soroban-meter/report';
 import { UsageError } from '../errors.js';
 import { loadScenarios } from '../config.js';
+import { NETWORK_OPTIONS, parseNetworkOptions } from '../network-options.js';
 
 function parseLeeway(text) {
   const value = Number(text);
@@ -25,6 +26,7 @@ export async function runCommand(args, io) {
         network: { type: 'string' },
         leeway: { type: 'string' },
         json: { type: 'boolean' },
+        ...NETWORK_OPTIONS,
       },
     });
   } catch (error) {
@@ -32,6 +34,7 @@ export async function runCommand(args, io) {
   }
   const { values, positionals } = parsed;
   if (positionals.length !== 1) throw new UsageError('usage: meter run <scenarios.json> [options]');
+  const networkOptions = parseNetworkOptions(values);
   const outPath = resolve(io.cwd, values.out ?? 'meter-report.json');
   if (!existsSync(dirname(outPath))) {
     throw new UsageError(`--out directory does not exist: ${dirname(outPath)}`);
@@ -56,6 +59,7 @@ export async function runCommand(args, io) {
         instructionLeeway,
         fetchImpl: io.fetchImpl,
         retryDelayMs: io.retryDelayMs,
+        ...networkOptions,
       });
       results.push({ name: scenario.name, ...parseSimulation(simulation) });
     } catch (error) {

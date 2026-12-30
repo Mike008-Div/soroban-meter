@@ -59,6 +59,9 @@ async function attemptOnce({ url, body, timeoutMs, fetchImpl }) {
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (cause) {
+    if (cause?.name === 'TimeoutError') {
+      throw rpcError(`request timed out after ${timeoutMs} ms`, { retryable: true });
+    }
     throw rpcError(`network error: ${cause.message}`, { retryable: true });
   }
   if (response.status === 429 || response.status >= 500) {
