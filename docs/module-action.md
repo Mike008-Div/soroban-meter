@@ -14,6 +14,30 @@
 
 The measured report is written to `meter-report.json` in the workspace.
 
+## Outputs
+
+| Output | Value |
+| --- | --- |
+| `report-path` | Path of the report, relative to the workspace. Empty when no report was written. |
+| `passed` | `true` when the comparison with the baseline passed. `false` when it found a regression or could not be made. Empty when no `baseline` was given. |
+
+A regression still fails the job, so a later step needs `!cancelled()` or `always()` to run after it:
+
+```yaml
+- uses: soroban-meter-labs/soroban-meter/packages/action@main
+  id: meter
+  with:
+    scenarios: meter.scenarios.json
+    baseline: meter.baseline.json
+- name: Keep the report of a regression
+  if: ${{ !cancelled() && steps.meter.outputs.passed == 'false' && steps.meter.outputs.report-path != '' }}
+  env:
+    REPORT: ${{ steps.meter.outputs.report-path }}
+  run: cat "$REPORT"
+```
+
+Outputs are text, so compare `passed` with `'true'` or `'false'`. The result of the `capacity` input is not part of `passed`.
+
 ## Minimal usage
 
 ```yaml
@@ -39,7 +63,7 @@ Each entry's `build` command runs on the runner, so it usually needs stellar-cli
 
 ## Tests
 
-`node --test packages/action/test` checks the shape of `action.yml`, that its actions are on the same major versions as the workflows, and that Dependabot watches the folder.
+`node --test packages/action/test` checks the shape of `action.yml`, runs the scripts that write the outputs (not on Windows), that its actions are on the same major versions as the workflows, and that Dependabot watches the folder.
 
 ## Requirements
 
