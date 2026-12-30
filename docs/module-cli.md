@@ -4,7 +4,7 @@ Package `@soroban-meter/cli` in `packages/cli`. Provides the `meter` command.
 
 ```
 meter build <spec.json> [--out meter.scenarios.json]
-meter run <scenarios.json> [--out report.json] [--network testnet] [--rpc-url URL] [--leeway N] [--json]
+meter run <scenarios.json> [--out report.json] [--network testnet] [--rpc-url URL] [--leeway N] [--concurrency N] [--json]
 meter show <report.json> [--markdown]
 meter diff <base.json> <head.json> [--max-increase 5%] [--metrics cpuInsns,minResourceFee] [--markdown]
 meter capacity <capacity.json> [--network testnet] [--rpc-url URL] [--json]
