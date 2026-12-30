@@ -14,6 +14,12 @@
 
 The measured report is written to `meter-report.json` in the workspace.
 
+## The report as an artifact
+
+The report is also uploaded as an artifact named `meter-report`, whether the comparison passed or failed. Open the workflow run on GitHub and look under **Artifacts** at the bottom of its summary page, or run `gh run download <run-id> --name meter-report`. When `meter run` wrote no report, for example because the scenarios file is not valid, nothing is uploaded and the job shows only the first error.
+
+An artifact name can be used once in a workflow run. If a run uses the Action more than once, for example in a matrix, the first report is kept and the later uploads fail. They show an error in the log, but they do not fail the job.
+
 ## Minimal usage
 
 ```yaml
