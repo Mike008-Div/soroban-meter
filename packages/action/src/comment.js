@@ -3,6 +3,8 @@ import { pathToFileURL } from 'node:url';
 
 export const MARKER = '<!-- soroban-meter -->';
 
+const PAGE_SIZE = 100;
+
 function isPermissionStatus(status) {
   return status === 401 || status === 403 || status === 404;
 }
@@ -28,22 +30,25 @@ export async function upsertPrComment({
     'Content-Type': 'application/json',
   };
 
-  const commentBody = body.includes(MARKER) ? body : `${MARKER}\n${body}`;
-  const listUrl = `${apiBase}/repos/${repo}/issues/${prNumber}/comments?per_page=100`;
-
-  const listRes = await fetchImpl(listUrl, { method: 'GET', headers });
-  if (isPermissionStatus(listRes.status)) {
-    log(`Skipping PR comment: no write access (${listRes.status}).`);
-    return { action: 'skipped', status: listRes.status };
+  const commentBody = body.startsWith(MARKER) ? body : `${MARKER}\n${body}`;
+  // Our own comments begin with the marker. One that only quotes it belongs to somebody else.
+  const isOurs = (comment) => typeof comment?.body === 'string' && comment.body.startsWith(MARKER);
+  let existing;
+  for (let page = 1; !existing; page++) {
+    const listUrl = `${apiBase}/repos/${repo}/issues/${prNumber}/comments?per_page=${PAGE_SIZE}&page=${page}`;
+    const listRes = await fetchImpl(listUrl, { method: 'GET', headers });
+    if (isPermissionStatus(listRes.status)) {
+      log(`Skipping PR comment: no write access (${listRes.status}).`);
+      return { action: 'skipped', status: listRes.status };
+    }
+    if (!listRes.ok) {
+      throw new Error(`Failed to list PR comments: ${listRes.status}`);
+    }
+    const comments = await listRes.json();
+    if (!Array.isArray(comments)) break;
+    existing = comments.find(isOurs);
+    if (comments.length < PAGE_SIZE) break;
   }
-  if (!listRes.ok) {
-    throw new Error(`Failed to list PR comments: ${listRes.status}`);
-  }
-
-  const comments = await listRes.json();
-  const existing = Array.isArray(comments)
-    ? comments.find((c) => typeof c?.body === 'string' && c.body.includes(MARKER))
-    : undefined;
 
   if (existing) {
     const patchUrl = `${apiBase}/repos/${repo}/issues/comments/${existing.id}`;

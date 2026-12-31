@@ -75,13 +75,14 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
         METER: ${{ github.action_path }}/../cli/bin/meter.js
       run: |
-        # Keep the exit code, so `passed` is written and PR comment is posted before the job fails.
+        # Keep the exit code, so `passed` is written and the comment is posted before the job fails. With pipefail it
+        # is the one of meter.
         status=0
-        node "$METER" diff "$BASELINE" meter-report.json --max-increase "$MAX_INCREASE" --markdown > meter-diff.md || status=$?
-        cat meter-diff.md >> "$GITHUB_STEP_SUMMARY"
+        node "$METER" diff "$BASELINE" meter-report.json --max-increase "$MAX_INCREASE" --markdown | tee meter-diff.md | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
         if [ "$status" -eq 0 ]; then passed=true; else passed=false; fi
         echo "passed=$passed" >> "$GITHUB_OUTPUT"
-        if [ "$COMMENT" = "true" ]; then
+        # An empty file means that nothing could be compared, and an earlier comment is still worth keeping.
+        if [ "$COMMENT" = "true" ] && [ -s meter-diff.md ]; then
           node "$COMMENT_SCRIPT" meter-diff.md || true
         fi
         exit "$status"

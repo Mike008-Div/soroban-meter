@@ -11,7 +11,7 @@
 | `max-increase` | no | `5%` | Largest allowed increase per metric. |
 | `rpc-url` | no | empty | Required for mainnet; testnet has a built-in default. |
 | `capacity` | no | empty | Path to a [capacity file](capacity.md). When set, the job fails if `meter capacity` exits with a code other than 0, and the result is added to the job summary. |
-| `comment` | no | `false` | Set to `true` to post or update a single pull request comment with the Markdown diff (`<!-- soroban-meter -->`). Skipped without failing on fork PRs lacking write access. |
+| `comment` | no | `false` | Set to `true` to post or update a single pull request comment with the Markdown diff (`<!-- soroban-meter -->`). Needs a `baseline`, because without one there is no diff. Skipped without failing on fork PRs lacking write access. |
 
 The measured report is written to `meter-report.json` in the workspace.
 
