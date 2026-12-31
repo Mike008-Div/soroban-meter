@@ -28,3 +28,19 @@ test('action.yml runs meter capacity only when a capacity file is given', () => 
   assert.match(step, /GITHUB_STEP_SUMMARY/);
   assert.match(step, /exit "\$status"/);
 });
+
+test('action.yml uploads the report, also after a failed comparison', () => {
+  const start = yml.indexOf('- name: Upload the report');
+  assert.ok(start > yml.indexOf('- name: Compare with baseline'), 'the upload must come after the comparison');
+  const step = yml.slice(start, yml.indexOf('- name: Check capacity'));
+  assert.match(step, /if: \$\{\{ always\(\) \}\}/);
+  assert.match(step, /uses: actions\/upload-artifact@v\d+/);
+  assert.match(step, /^ {8}name: meter-report$/m);
+  assert.match(step, /^ {8}path: meter-report\.json$/m);
+});
+
+test('a missing report or a failed upload does not add a second error', () => {
+  const step = yml.slice(yml.indexOf('- name: Upload the report'), yml.indexOf('- name: Check capacity'));
+  assert.match(step, /if-no-files-found: ignore/);
+  assert.match(step, /continue-on-error: true/);
+});

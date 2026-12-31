@@ -74,6 +74,16 @@ runs:
         if [ "$status" -eq 0 ]; then passed=true; else passed=false; fi
         echo "passed=$passed" >> "$GITHUB_OUTPUT"
         exit "$status"
+    - name: Upload the report
+      # always(): the report is needed most when the comparison has failed.
+      if: ${{ always() }}
+      # A failed upload says nothing about the contract, for example when a second use of the Action finds the name taken.
+      continue-on-error: true
+      uses: actions/upload-artifact@v7
+      with:
+        name: meter-report
+        path: meter-report.json
+        if-no-files-found: ignore
     - name: Check capacity
       # !cancelled(): a regression in the comparison should not hide the capacity result.
       if: ${{ !cancelled() && inputs.capacity != '' }}
