@@ -40,8 +40,9 @@ function getHeadings(absPath) {
     if (fenceMatch) {
       const marker = fenceMatch[1];
       if (!fence) {
-        fence = marker[0];
-      } else if (marker[0] === fence && marker.length >= 3) {
+        fence = marker;
+      } else if (marker[0] === fence[0] && marker.length >= fence.length) {
+        // A shorter fence inside a longer one is only text.
         fence = null;
       }
       continue;
