@@ -41,7 +41,7 @@ stellar contract invoke --id <CONTRACT_ID> --source <IDENTITY> --network testnet
 | Command | Options |
 | --- | --- |
 | `meter build <spec.json>` | `--out meter.scenarios.json` (default). The spec file is described in [module: cli](module-cli.md#spec-file-for-meter-build). |
-| `meter run <scenarios.json>` | `--out report.json` (default `meter-report.json`), `--network`, `--rpc-url`, `--leeway N`, `--timeout seconds` (default 15), `--retries n` (default 2), `--json` |
+| `meter run <scenarios.json>` | `--out report.json` (default `meter-report.json`), `--network`, `--rpc-url`, `--leeway N`, `--timeout seconds` (default 15), `--retries n` (default 2), `--concurrency N` (default 1, from 1 to 8), `--json` |
 | `meter show <report.json>` | `--markdown` |
 | `meter diff <base.json> <head.json>` | `--max-increase 5%` (default), `--metrics cpuInsns,minResourceFee` (default), `--markdown` |
 | `meter capacity <capacity.json>` | `--network`, `--rpc-url`, `--timeout seconds` (default 15), `--retries n` (default 2), `--json`. The file is described in [capacity testing](capacity.md). |

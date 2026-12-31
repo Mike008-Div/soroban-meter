@@ -14,6 +14,23 @@ function parseLeeway(text) {
   return value;
 }
 
+function parseConcurrency(text) {
+  const value = Number(text);
+  if (!Number.isSafeInteger(value) || value < 1 || value > 8) {
+    throw new UsageError(`--concurrency must be an integer from 1 to 8, got "${text}"`);
+  }
+  return value;
+}
+
+async function simulateScenario(scenario, options) {
+  try {
+    const simulation = await simulateTransaction({ ...options, transaction: scenario.transaction });
+    return { name: scenario.name, ...parseSimulation(simulation) };
+  } catch (error) {
+    return { name: scenario.name, ...parseSimulation({ error: error.message }) };
+  }
+}
+
 export async function runCommand(args, io) {
   let parsed;
   try {
@@ -25,6 +42,7 @@ export async function runCommand(args, io) {
         'rpc-url': { type: 'string' },
         network: { type: 'string' },
         leeway: { type: 'string' },
+        concurrency: { type: 'string' },
         json: { type: 'boolean' },
         ...NETWORK_OPTIONS,
       },
@@ -34,6 +52,7 @@ export async function runCommand(args, io) {
   }
   const { values, positionals } = parsed;
   if (positionals.length !== 1) throw new UsageError('usage: meter run <scenarios.json> [options]');
+  const concurrency = values.concurrency === undefined ? 1 : parseConcurrency(values.concurrency);
   const networkOptions = parseNetworkOptions(values);
   const outPath = resolve(io.cwd, values.out ?? 'meter-report.json');
   if (!existsSync(dirname(outPath))) {
@@ -53,22 +72,18 @@ export async function runCommand(args, io) {
   }
   const instructionLeeway = values.leeway === undefined ? config.instructionLeeway : parseLeeway(values.leeway);
 
-  const results = [];
-  for (const scenario of config.scenarios) {
-    try {
-      const simulation = await simulateTransaction({
-        rpcUrl,
-        transaction: scenario.transaction,
-        instructionLeeway,
-        fetchImpl: io.fetchImpl,
-        retryDelayMs: io.retryDelayMs,
-        ...networkOptions,
-      });
-      results.push({ name: scenario.name, ...parseSimulation(simulation) });
-    } catch (error) {
-      results.push({ name: scenario.name, ...parseSimulation({ error: error.message }) });
+  const results = new Array(config.scenarios.length);
+  const options = { rpcUrl, instructionLeeway, fetchImpl: io.fetchImpl, retryDelayMs: io.retryDelayMs, ...networkOptions };
+  let nextIndex = 0;
+  async function worker() {
+    while (true) {
+      const index = nextIndex;
+      nextIndex += 1;
+      if (index >= config.scenarios.length) return;
+      results[index] = await simulateScenario(config.scenarios[index], options);
     }
   }
+  await Promise.all(Array.from({ length: Math.min(concurrency, config.scenarios.length) }, worker));
 
   const report = createReport({ network, rpcUrl: redactUrl(rpcUrl), scenarios: results });
   writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);

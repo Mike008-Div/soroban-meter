@@ -10,7 +10,7 @@ export const HELP = `meter — measure Soroban contract resource usage and fail 
 
 Usage:
   meter build <spec.json> [--out meter.scenarios.json]
-  meter run <scenarios.json> [--out report.json] [--network testnet] [--rpc-url URL] [--leeway N] [--timeout seconds] [--retries n] [--json]
+  meter run <scenarios.json> [--out report.json] [--network testnet] [--rpc-url URL] [--leeway N] [--timeout seconds] [--retries n] [--concurrency N] [--json]
   meter show <report.json> [--markdown]
   meter diff <base.json> <head.json> [--max-increase 5%] [--metrics cpuInsns,minResourceFee] [--markdown]
   meter capacity <capacity.json> [--network testnet] [--rpc-url URL] [--timeout seconds] [--retries n] [--json]
