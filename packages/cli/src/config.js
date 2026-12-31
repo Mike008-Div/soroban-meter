@@ -1,6 +1,10 @@
 import { UsageError } from './errors.js';
 import { readJson } from './io.js';
 
+// How examples/scenarios.example.json marks what has to be filled in. `_` is not a base64 character,
+// so a real transaction never starts like this.
+const PLACEHOLDER = 'PASTE_';
+
 /** Check the optional top-level fields. A wrong value is not repeated, because `rpcUrl` can hold an API key. */
 function checkOptionalFields(path, config) {
   for (const field of ['network', 'rpcUrl']) {
@@ -32,6 +36,9 @@ export function loadScenarios(path) {
     }
     if (typeof scenario.transaction !== 'string' || scenario.transaction === '') {
       throw new UsageError(`${path}: scenario "${scenario.name}" needs a base64 "transaction"`);
+    }
+    if (scenario.transaction.startsWith(PLACEHOLDER)) {
+      throw new UsageError(`${path}: scenario "${scenario.name}" still has the placeholder transaction; docs/configuration.md shows how to get a real one`);
     }
     if (seen.has(scenario.name)) {
       throw new UsageError(`${path}: duplicate scenario name "${scenario.name}"`);

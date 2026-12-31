@@ -244,6 +244,27 @@ test('diff rejects an unknown metric even when it is repeated', async () => {
   }
 });
 
+test('run on the example file points to the docs and sends no request', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'meter-'));
+  let calls = 0;
+  const recording = async () => { calls++; return okFetch(); };
+  const { code, err } = await run(['run', 'examples/scenarios.example.json', '--out', join(dir, 'r.json')], { fetchImpl: recording });
+  assert.equal(code, 2);
+  assert.match(err, /scenario "token\.transfer" still has the placeholder transaction/);
+  assert.match(err, /docs\/configuration\.md/);
+  assert.equal(calls, 0);
+});
+
+test('run still sends a transaction that only looks a little like the placeholder', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'meter-'));
+  writeFileSync(join(dir, 's.json'), JSON.stringify({ scenarios: [{ name: 'a', transaction: 'PASTEAAA' }] }));
+  let sent;
+  const recording = async (_url, init) => { sent = JSON.parse(init.body).params.transaction; return okFetch(); };
+  const { code } = await run(['run', 's.json', '--rpc-url', 'http://rpc.test'], { cwd: dir, fetchImpl: recording });
+  assert.equal(code, 0);
+  assert.equal(sent, 'PASTEAAA');
+});
+
 /** Run a scenarios file with these top-level fields and record the RPC requests it leads to. */
 async function runWithFields(fields) {
   const dir = mkdtempSync(join(tmpdir(), 'meter-'));
