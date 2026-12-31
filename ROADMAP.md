@@ -20,7 +20,7 @@ Small fixes, released as they are ready. Measuring and comparing should be corre
 - Report scenarios that already failed in the baseline ([#11](https://github.com/soroban-meter-labs/soroban-meter/issues/11))
 - Validate metric types when loading a report ([#10](https://github.com/soroban-meter-labs/soroban-meter/issues/10))
 - Notice when two reports come from different networks ([#56](https://github.com/soroban-meter-labs/soroban-meter/issues/56)), merged but not released yet
-- Clearer errors for input files and network problems ([#91](https://github.com/soroban-meter-labs/soroban-meter/issues/91), [#92](https://github.com/soroban-meter-labs/soroban-meter/issues/92)). A clear error for an RPC answer that is not an object ([#98](https://github.com/soroban-meter-labs/soroban-meter/issues/98)) is merged but not released yet
+- Clearer errors for input files and network problems ([#91](https://github.com/soroban-meter-labs/soroban-meter/issues/91)). Clear errors for an RPC answer that is not an object ([#98](https://github.com/soroban-meter-labs/soroban-meter/issues/98)) and for a report path that is a directory ([#92](https://github.com/soroban-meter-labs/soroban-meter/issues/92)) are merged but not released yet
 - Publish the CLI to npm (*idea*)
 
 ## v0.2: easier to set up
@@ -39,7 +39,7 @@ Small fixes, released as they are ready. Measuring and comparing should be corre
 
 - Regressions first in the Markdown diff ([#29](https://github.com/soroban-meter-labs/soroban-meter/issues/29))
 - The diff as a pull request comment ([#44](https://github.com/soroban-meter-labs/soroban-meter/issues/44)) and as an HTML page ([#30](https://github.com/soroban-meter-labs/soroban-meter/issues/30))
-- Outputs and the report artifact from the GitHub Action ([#61](https://github.com/soroban-meter-labs/soroban-meter/issues/61), [#42](https://github.com/soroban-meter-labs/soroban-meter/issues/42))
+- Outputs and the report artifact from the GitHub Action ([#61](https://github.com/soroban-meter-labs/soroban-meter/issues/61), [#42](https://github.com/soroban-meter-labs/soroban-meter/issues/42)), merged but not released yet
 - Ledger entries and event size in report tables ([#82](https://github.com/soroban-meter-labs/soroban-meter/issues/82))
 - Transaction size in `meter capacity` ([#83](https://github.com/soroban-meter-labs/soroban-meter/issues/83)), and running it from the Action ([#84](https://github.com/soroban-meter-labs/soroban-meter/issues/84)) (that part is merged but not released yet)
 - Compare capacity with an earlier result ([#111](https://github.com/soroban-meter-labs/soroban-meter/issues/111)), and check disk reads ([#110](https://github.com/soroban-meter-labs/soroban-meter/issues/110))
