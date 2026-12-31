@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, tempDirWith, transactionData } from './helpers.js';
 
@@ -33,9 +33,9 @@ function fakeRpc({ cpuPerUnit = 10, failAbove = Infinity, status = 200, events =
 
 const entry = (extra = {}) => ({ name: 'pay', to: 300, build: [process.execPath, 'build.cjs', '{size}'], ...extra });
 
-function capacity(entries, { rpc, args = [], build = BUILD } = {}) {
+function capacity(entries, { rpc, args = [], build = BUILD, io = {} } = {}) {
   const dir = tempDirWith({ 'c.json': { capacity: entries }, 'build.cjs': build });
-  return run(['capacity', 'c.json', ...args], { cwd: dir, fetchImpl: fakeRpc(rpc) }).then((result) => ({ ...result, dir }));
+  return run(['capacity', 'c.json', ...args], { cwd: dir, fetchImpl: fakeRpc(rpc), ...io }).then((result) => ({ ...result, dir }));
 }
 
 test('finds the largest size within a network limit and names the limit', async () => {
@@ -94,6 +94,34 @@ test('a failing build command is retried, then reported with its own message', a
   assert.equal(code, 2);
   assert.match(err, /failed at size 1: no such contract/);
   assert.equal(readFileSync(join(dir, 'tries'), 'utf8'), 'xxx');
+});
+
+// A retry would wait a minute here, so these tests time out when a program that cannot start is tried again.
+const NO_RETRY = { timeout: 10000 };
+const slowRetry = { io: { retryDelayMs: 60000 } };
+
+test('a build program that does not exist exits 2 without a retry', NO_RETRY, async () => {
+  const { code, err } = await capacity([entry({ build: ['meter-no-such-program', '{size}'] })], slowRetry);
+  assert.equal(code, 2);
+  assert.match(err, /"meter-no-such-program" was not found: install it .* or check the path/);
+});
+
+test('a .cmd or .bat build program on Windows exits 2 without a retry and suggests node', { ...NO_RETRY, skip: process.platform !== 'win32' }, async () => {
+  for (const name of ['build.cmd', 'BUILD.BAT']) {
+    const program = join(tempDirWith({ [name]: '@echo AAAA' }), name);
+    const { code, err } = await capacity([entry({ build: [program, '{size}'] })], slowRetry);
+    assert.equal(code, 2, name);
+    assert.match(err, /cannot be started: \.cmd and \.bat files need a shell/, name);
+    assert.match(err, /Use "node" with a script instead/, name);
+  }
+});
+
+test('a build file that is not executable exits 2 without a retry', { ...NO_RETRY, skip: process.platform === 'win32' }, async () => {
+  const program = join(tempDirWith({ 'build.sh': '' }), 'build.sh');
+  writeFileSync(program, '#!/bin/sh\necho AAAA\n', { mode: 0o644 });
+  const { code, err } = await capacity([entry({ build: [program, '{size}'] })], slowRetry);
+  assert.equal(code, 2);
+  assert.match(err, /cannot be started: EACCES/);
 });
 
 test('rejects build output that is not only a transaction', async () => {

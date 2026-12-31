@@ -1,11 +1,12 @@
 import { parseArgs } from 'node:util';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createReport, parseSimulation } from '@soroban-meter/core';
 import { redactUrl, resolveRpcUrl, simulateTransaction } from '@soroban-meter/rpc';
 import { renderReportTable } from '@soroban-meter/report';
 import { UsageError } from '../errors.js';
 import { loadScenarios } from '../config.js';
+import { NETWORK_OPTIONS, parseNetworkOptions } from '../network-options.js';
 
 function parseLeeway(text) {
   const value = Number(text);
@@ -43,6 +44,7 @@ export async function runCommand(args, io) {
         leeway: { type: 'string' },
         concurrency: { type: 'string' },
         json: { type: 'boolean' },
+        ...NETWORK_OPTIONS,
       },
     });
   } catch (error) {
@@ -51,9 +53,13 @@ export async function runCommand(args, io) {
   const { values, positionals } = parsed;
   if (positionals.length !== 1) throw new UsageError('usage: meter run <scenarios.json> [options]');
   const concurrency = values.concurrency === undefined ? 1 : parseConcurrency(values.concurrency);
+  const networkOptions = parseNetworkOptions(values);
   const outPath = resolve(io.cwd, values.out ?? 'meter-report.json');
   if (!existsSync(dirname(outPath))) {
     throw new UsageError(`--out directory does not exist: ${dirname(outPath)}`);
+  }
+  if (existsSync(outPath) && statSync(outPath).isDirectory()) {
+    throw new UsageError(`--out path is a directory: ${outPath}`);
   }
 
   const config = loadScenarios(resolve(io.cwd, positionals[0]));
@@ -67,7 +73,7 @@ export async function runCommand(args, io) {
   const instructionLeeway = values.leeway === undefined ? config.instructionLeeway : parseLeeway(values.leeway);
 
   const results = new Array(config.scenarios.length);
-  const options = { rpcUrl, instructionLeeway, fetchImpl: io.fetchImpl, retryDelayMs: io.retryDelayMs };
+  const options = { rpcUrl, instructionLeeway, fetchImpl: io.fetchImpl, retryDelayMs: io.retryDelayMs, ...networkOptions };
   let nextIndex = 0;
   async function worker() {
     while (true) {

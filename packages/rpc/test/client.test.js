@@ -183,7 +183,7 @@ test('times out after timeoutMs and throws a retryable RpcError', async () => {
   };
   await assert.rejects(
     simulateTransaction({ rpcUrl, transaction: 'AAAA', timeoutMs: 50, retries: 0, retryDelayMs: 1 }),
-    (err) => err instanceof RpcError && err.retryable === true,
+    (err) => err instanceof RpcError && err.retryable === true && /50 ms/.test(err.message),
   );
 });
 
