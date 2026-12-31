@@ -5,6 +5,7 @@ All notable changes are recorded here. Format: [Keep a Changelog](https://keepac
 ## [Unreleased]
 
 ### Added
+- `cli`: `meter run` and `meter capacity` accept `--timeout` and `--retries` for RPC requests (#101).
 - `report`, `cli`: `renderReportHeader` formats a report's network and generation time (omitting missing fields and never printing `rpcUrl`), and `meter show` prints it above the plain-text table (#59).
 - `cli`: `meter build <spec.json>` writes a scenarios file by running `stellar contract invoke --build-only` for each entry, without a shell (#40).
 - `action`: a `capacity` input runs `meter capacity`, fails the job when a call no longer fits and writes the result to the job summary (#84).

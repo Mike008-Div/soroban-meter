@@ -6,6 +6,7 @@ import { formatNumber, renderTable } from '@soroban-meter/report';
 import { buildTransaction } from '../build-transaction.js';
 import { UsageError } from '../errors.js';
 import { readJson } from '../io.js';
+import { NETWORK_OPTIONS, parseNetworkOptions } from '../network-options.js';
 
 // Simulated CPU can be lower than what execution needs, so a result this close to the limit is flagged.
 const CPU_WARNING_PCT = 80;
@@ -72,13 +73,14 @@ export async function capacityCommand(args, io) {
     parsed = parseArgs({
       args,
       allowPositionals: true,
-      options: { 'rpc-url': { type: 'string' }, network: { type: 'string' }, json: { type: 'boolean' } },
+      options: { 'rpc-url': { type: 'string' }, network: { type: 'string' }, json: { type: 'boolean' }, ...NETWORK_OPTIONS },
     });
   } catch (error) {
     throw new UsageError(error.message);
   }
   const { values, positionals } = parsed;
   if (positionals.length !== 1) throw new UsageError('usage: meter capacity <capacity.json> [options]');
+  const networkOptions = parseNetworkOptions(values);
 
   const config = loadCapacity(resolve(io.cwd, positionals[0]));
   const network = values.network ?? config.network ?? 'testnet';
@@ -88,7 +90,7 @@ export async function capacityCommand(args, io) {
   } catch (error) {
     throw new UsageError(error.message);
   }
-  const rpc = { rpcUrl, fetchImpl: io.fetchImpl, retryDelayMs: io.retryDelayMs };
+  const rpc = { rpcUrl, fetchImpl: io.fetchImpl, retryDelayMs: io.retryDelayMs, ...networkOptions };
   const networkLimits = await getNetworkLimits(rpc);
 
   const results = [];
