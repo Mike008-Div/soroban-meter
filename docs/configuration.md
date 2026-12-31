@@ -22,6 +22,8 @@
 | `scenarios[].name` | yes | none | Unique. Used to match scenarios between two reports. |
 | `scenarios[].transaction` | yes | none | Base64 `TransactionEnvelope` with exactly one `invokeHostFunction` operation. |
 
+An optional field may be left out, but a wrong value, `null` included, exits with code 2 before any request is sent.
+
 ### Getting a transaction
 
 ```bash
@@ -39,10 +41,10 @@ stellar contract invoke --id <CONTRACT_ID> --source <IDENTITY> --network testnet
 | Command | Options |
 | --- | --- |
 | `meter build <spec.json>` | `--out meter.scenarios.json` (default). The spec file is described in [module: cli](module-cli.md#spec-file-for-meter-build). |
-| `meter run <scenarios.json>` | `--out report.json` (default `meter-report.json`), `--network`, `--rpc-url`, `--leeway N`, `--json` |
+| `meter run <scenarios.json>` | `--out report.json` (default `meter-report.json`), `--network`, `--rpc-url`, `--leeway N`, `--timeout seconds` (default 15), `--retries n` (default 2), `--concurrency N` (default 1, from 1 to 8), `--json` |
 | `meter show <report.json>` | `--markdown` |
 | `meter diff <base.json> <head.json>` | `--max-increase 5%` (default), `--metrics cpuInsns,minResourceFee` (default), `--markdown` |
-| `meter capacity <capacity.json>` | `--network`, `--rpc-url`, `--json`. The file is described in [capacity testing](capacity.md). |
+| `meter capacity <capacity.json>` | `--network`, `--rpc-url`, `--timeout seconds` (default 15), `--retries n` (default 2), `--json`. The file is described in [capacity testing](capacity.md). |
 
 Valid metrics: `cpuInsns`, `memBytes`, `readBytes`, `writeBytes`, `readOnlyEntries`, `readWriteEntries`, `eventBytes`, `minResourceFee`. A metric listed more than once is compared once, in the order it first appears.
 
