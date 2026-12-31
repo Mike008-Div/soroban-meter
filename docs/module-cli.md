@@ -18,12 +18,12 @@ Full option and exit code reference: [configuration](configuration.md).
 | --- | --- |
 | `bin/meter.js` | Entry point; sets the exit code from `main()`. |
 | `src/main.js` | `main(argv, io)`: dispatch and error to exit code mapping. Takes streams, `fetch` and `cwd` as arguments so it can be tested in-process. |
-| `src/commands/run.js` | Simulate each scenario, write the report, print a table. Fails before simulating when the `--out` directory does not exist. |
+| `src/commands/run.js` | Simulate each scenario, write the report, print a table. Fails before simulating when the `--out` directory does not exist or `--out` is a directory. |
 | `src/commands/show.js` | Print a report. |
 | `src/commands/diff.js` | Compare two reports. |
 | `src/commands/build.js` | Build each scenario's transaction with `stellar contract invoke --build-only` and write a scenarios file. |
 | `src/commands/capacity.js` | Search for the largest input that fits; see [capacity testing](capacity.md). |
-| `src/build-transaction.js` | Run a build command, without a shell, and read the transaction it prints. |
+| `src/build-transaction.js` | Run a build command, without a shell, and read the transaction it prints. A command that fails is tried up to 3 times; a program that cannot start is not. |
 | `src/config.js` | Load and validate the scenarios file. |
 | `src/io.js`, `src/errors.js` | `readJson` and `UsageError` (exit code 2). |
 

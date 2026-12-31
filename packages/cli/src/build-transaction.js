@@ -34,20 +34,34 @@ export async function runBuild(command, { cwd, retryDelayMs = 1000, label }) {
     try {
       return await buildOnce(command, cwd, label);
     } catch (error) {
-      if (attempt === ATTEMPTS || error.missingProgram) throw error;
+      if (attempt === ATTEMPTS || error.cannotStart) throw error;
       await sleep(retryDelayMs * attempt);
     }
   }
 }
 
+/** Explain why the program itself could not start, or return null when it did start. */
+function startError(program, error) {
+  // Node sets `syscall` to "spawn ..." only when the process could not be created.
+  if (!error?.syscall?.startsWith('spawn')) return null;
+  let message;
+  if (error.code === 'ENOENT') {
+    message = `build command "${program}" was not found: install it (for stellar-cli see https://developers.stellar.org/docs/tools/cli) or check the path`;
+  } else if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(program)) {
+    message = `build command "${program}" cannot be started: .cmd and .bat files need a shell, and soroban-meter does not use one. Use "node" with a script instead (see docs/capacity.md)`;
+  } else {
+    message = `build command "${program}" cannot be started: ${error.code}. Check that it is a program you may run`;
+  }
+  // Retrying cannot help when the program does not start.
+  return Object.assign(new UsageError(message), { cannotStart: true });
+}
+
 function buildOnce([program, ...args], cwd, label) {
   return new Promise((resolve, reject) => {
-    execFile(program, args, { cwd, timeout: TIMEOUT_MS, windowsHide: true }, (error, stdout, stderr) => {
-      if (error?.code === 'ENOENT') {
-        // Retrying cannot help when the program does not exist.
-        const missing = new UsageError(`build command "${program}" was not found: install it (for stellar-cli see https://developers.stellar.org/docs/tools/cli) or check the path`);
-        missing.missingProgram = true;
-        reject(missing);
+    const finish = (error, stdout, stderr) => {
+      const notStarted = startError(program, error);
+      if (notStarted) {
+        reject(notStarted);
         return;
       }
       if (error) {
@@ -61,6 +75,12 @@ function buildOnce([program, ...args], cwd, label) {
         return;
       }
       resolve(transaction);
-    });
+    };
+    try {
+      execFile(program, args, { cwd, timeout: TIMEOUT_MS, windowsHide: true }, finish);
+    } catch (error) {
+      // Some start errors are thrown and never reach the callback, such as EINVAL for a .cmd file on Windows.
+      reject(startError(program, error) ?? error);
+    }
   });
 }
